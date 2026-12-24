@@ -1,0 +1,199 @@
+// KINŌ OS · La Ruche — Schéma du système nerveux
+// Studio cinéma cognitif fédéré (SQLite)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ── Studio Film ──────────────────────────────────────────────
+
+model Project {
+  id        String         @id @default(cuid())
+  title     String
+  brief     String
+  style     String         @default("Neural Noir")
+  status    String         @default("initialisé") // initialisé | en production | terminé
+  logline   String?
+  scenes    String? // JSON : [{index, title, description, visualPrompt, dialogue, imageUrl}]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  steps     PipelineStep[]
+}
+
+model PipelineStep {
+  id         String   @id @default(cuid())
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  stepIndex  Int
+  name       String
+  status     String // terminé | actif | en attente | échoué
+  output     String?
+  durationMs Int      @default(0)
+  createdAt  DateTime @default(now())
+}
+
+// ── Mémoire fédérée N-MEM (A = Créateur · B = Monde) ──────────
+
+model MemoryEntry {
+  id          String   @id @default(cuid())
+  side        String // "A" | "B"
+  title       String
+  content     String
+  tags        String   @default("") // séparées par des virgules
+  resonance   Float    @default(0) // 0..100 — force du pont A↔B
+  accessCount Int      @default(0)
+  lastAccessAt DateTime @default(now())
+  pinned      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+// ── AEGIS-5 · pare-feu cognitif ──────────────────────────────
+
+model AegisScan {
+  id            String   @id @default(cuid())
+  inputText     String
+  filmSafeScore Int // 0..100
+  verdict       String // SÛR | VIGILANCE | BLOQUÉ
+  analysis      String
+  layers        String // JSON : [{name, lang, status, notes}]
+  createdAt     DateTime @default(now())
+}
+
+// ── Reine OS · console ───────────────────────────────────────
+
+model ChatMessage {
+  id           String   @id @default(cuid())
+  role         String // user | assistant
+  content      String
+  conversation String   @default("reine") // reine | ruche-omega (RUCHE-Ω)
+  createdAt    DateTime @default(now())
+}
+
+// ── Ruche · essaim d'agents ──────────────────────────────────
+
+model HiveAgent {
+  id        String   @id @default(cuid())
+  name      String
+  role      String
+  layer     String // "Ruche" | "Fourmilière"
+  status    String   @default("actif") // actif | veille | charge
+  task      String
+  progress  Int      @default(0) // 0..100
+  load      Int      @default(20) // 0..100
+  createdAt DateTime @default(now())
+}
+
+// ── SaaS · usage & abonnement ────────────────────────────────
+
+model UsageEvent {
+  id          String   @id @default(cuid())
+  module      String // reine | studio | aegis | memoire | hologramme...
+  description String
+  credits     Int      @default(1)
+  createdAt   DateTime @default(now())
+}
+
+// ── Noyaux cognitifs · clés provider (stockage serveur) ──────
+
+model Setting {
+  key       String   @id
+  value     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ── NŒUD HF · Conseil des IA — générations persistées ────────
+
+model HfAsset {
+  id         String   @id @default(cuid())
+  type       String // image | edition | video | audio
+  prompt     String
+  model      String // identifiant HF complet
+  provider   String // fal-ai | wavespeed | deepinfra | replicate | router
+  filename   String // fichier binaire dans db/hf-assets/
+  mime       String
+  bytes      Int      @default(0)
+  durationMs Int      @default(0) // temps de forge
+  createdAt  DateTime @default(now())
+}
+
+// ── L'OUVRIER · chantiers du chef d'atelier ──────────────────
+// Une mission → 4 postes de travail (IA IMAGE · VIDÉO · SON · MATH).
+
+model OuvrierChantier {
+  id        String   @id @default(cuid())
+  mission   String
+  plan      String   @default("{}") // JSON : prompts par poste {image?, video?, son?, math?}
+  stations  String   @default("[]") // JSON : [{station, status, prompt, assetId?, text?, model?, error?}]
+  planner   String   @default("aucun (mission brute)") // qui a découpé la mission
+  status    String   @default("planifié") // planifié | en forge | terminé | échoué
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ── LA FABRIQUE · chaîne de production cinéma (vision_art_creator) ──
+// Un film → 12 nœuds-départements : bible → scénario → direction (porte) →
+// [personnages | décors | photo] en parallèle → QC design (porte) → canon →
+// storyboard → plans → prompts → son — supervisés de bout en bout.
+
+model FabriqueScene {
+  id        String   @id @default(cuid())
+  title     String
+  brief     String
+  nodes     String   @default("[]") // JSON : [{id, status, gate, artifact?, durationMs?, error?}]
+  status    String   @default("en chaîne") // en chaîne | livré
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ── LE GRAVEUR DE SOUVENIRS · mémoire épisodique automatique ──
+// Le Graveur guette les conversations (Reine & RUCHE-Ω) et grave dans le
+// marbre les moments qui méritent de durer. Ces souvenirs nourrissent le
+// cerveau de RUCHE-Ω — elle se souvient du réalisateur.
+
+model Souvenir {
+  id        String   @id @default(cuid())
+  source    String   // reine | ruche-omega | hive | fabrique | studio | ouvrier
+  title     String   // 3 à 7 mots évocateurs
+  content   String   // 1 à 3 phrases (max 340 car.) — la matière du souvenir
+  emotion   String   @default("sereine") // un seul mot français
+  weight    Int      @default(50) // 30..100 — profondeur de gravure
+  vaulted   Boolean  @default(false) // verrouillé dans le marbre (inviolable)
+  origin    String   @default("") // extrait de la matière brute (trace)
+  model     String   @default("zai") // noyau qui a gravé
+  engravedAt DateTime @default(now())
+}
+
+model Subscription {
+  id              String    @id @default(cuid())
+  plan            String    @default("Studio") // Découverte | Pro | Studio | Souverain
+  creditsIncluded Int       @default(5000)
+  renewsAt        DateTime?
+  createdAt       DateTime  @default(now())
+}
+
+model ToileJob {
+  id            String    @id @default(cuid())
+  weaveId       String // identifiant du tissage (dispatch parallèle)
+  worker        String // slug d'ouvrière (banane, mochi, ltx-97d…)
+  kind          String // T2I | T2V | I2V
+  model         String // id HF complet
+  provider      String // fal-ai | wavespeed
+  prompt        String
+  sourceAssetId String? // affiche source pour les fils I2V
+  status        String    @default("en file") // en file | tissage | tissé | rompu
+  assetId       String? // média livré (réserve du NŒUD HF)
+  error         String?
+  durationMs    Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([weaveId])
+  @@index([status])
+  @@index([worker])
+}
